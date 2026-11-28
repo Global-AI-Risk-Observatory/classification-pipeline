@@ -130,3 +130,124 @@ def test_a_cover_page_without_listed_securities_has_no_ticker(tmp_path):
 """
     doc, _ = parse(tmp_path, COVER + table + "**Item 1. Business**\n\nWe mine uranium.\n")
     assert (doc["ticker"], doc["exchange"]) == (None, None)
+
+
+# embedded files (base64 images, fonts, attached PDFs)
+
+B64 = "iVBORw0KGgoAAAANSUhEUgAI" * 60  # 1,440 characters without a space; contains "AI"
+
+
+def test_embedded_image_font_and_attachment_blocks_are_not_text(tmp_path):
+    doc, blocks = parse(tmp_path, f"""Spółka wdraża sztuczną inteligencję.
+
+- **img** (alt="Opis wygenerowany automatycznie", class="awimg", src="data:image/png;base64,{B64}")
+
+- **style** (type="text/css"): @font-face {{ font-family:'Calibri'; src:url('data:application/x-font-woff;base64,{B64}') }}
+
+Zawartosc: {" ".join(B64[i:i + 76] for i in range(0, len(B64), 76))}
+
+Zysk netto wyniósł 12 mln PLN.
+""")
+    assert [b["kind"] for b in blocks] == ["text", "embedded", "embedded", "embedded", "text"]
+
+
+def test_ordinary_long_paragraph_with_a_url_is_text(tmp_path):
+    para = "Raport jest dostępny pod adresem https://example.com/relacje-inwestorskie/raporty/2024/roczny.pdf. " * 40
+    doc, blocks = parse(tmp_path, para + "\n")
+    assert [b["kind"] for b in blocks] == ["text"]
+
+
+def test_embedded_block_never_hits_and_is_left_out_of_the_passage(tmp_path):
+    from airo import retrieve
+
+    doc, blocks = parse(tmp_path, f"""Wyniki roczne.
+
+- **img** (alt="", src="data:image/png;base64,{B64}")
+
+We use artificial intelligence in our plants.
+
+- **img** (alt="", src="data:image/png;base64,{B64}")
+
+Zysk netto wyniósł 12 mln PLN.
+""")
+    passages = retrieve.passages(doc, blocks)
+    assert len(passages) == 1
+    assert "base64" not in passages[0]["text"]
+    assert passages[0]["text"].split("\n\n") == ["Wyniki roczne.", "We use artificial intelligence in our plants.", "Zysk netto wyniósł 12 mln PLN."]
+
+
+# a filing rendered as an element list (one line per HTML or XML element)
+
+ELEMENTS = """- **html**
+  - **head**
+    - **style** (type="text/css"): .awspan { position:absolute } /* artificial intelligence */
+      body { margin:0 }
+  - **body**
+    - **div** (class="awdiv", style="left:54pt; top:121pt;")
+      - **span** (class="awspan awtext001", style="font-size:10pt; left:0pt;"): Spółka
+      - **span** (class="awspan awtext001", style="letter-spacing:0.16pt;")
+      - **span** (class="awspan awtext001", style="font-size:10pt; left:40pt;"): wdraża
+      - **span** (class="awspan awtext001", style="font-size:10pt; left:80pt;"): narzędzia sztucznej inteligencji w obsłudze
+    - **div** (class="awdiv", style="left:54pt; top:133pt;")
+      - **span** (class="awspan awtext001"): klientów.
+    - **div** (class="awdiv", title="Zawartość wygenerowana przez sztuczną inteligencję może być niepoprawna.")
+      - **img** (alt="Opis wygenerowany automatycznie", src="data:image/png;base64,AAAA")
+    - **div** (class="t m0")
+          Zysk
+      - **span** (class="_ _11")
+          netto wyniósł 12 mln PLN.
+"""
+
+
+def test_element_list_is_put_back_into_paragraphs_without_attributes(tmp_path):
+    doc, blocks = parse(tmp_path, ELEMENTS)
+    assert [b["text"] for b in blocks] == [
+        "Spółka wdraża narzędzia sztucznej inteligencji w obsłudze klientów.",
+        "Zysk netto wyniósł 12 mln PLN.",
+    ]
+
+
+def test_ordinary_markdown_with_a_few_bold_bullets_is_not_an_element_list(tmp_path):
+    doc, blocks = parse(tmp_path, "Our segments:\n\n- **Mining** (Texas): uranium.\n\nWe sell to utilities.\n\nWe employ 40 people.\n\nWe pay no dividend.\n")
+    assert [b["text"] for b in blocks] == ["Our segments:", "Mining (Texas): uranium.", "We sell to utilities.", "We employ 40 people.", "We pay no dividend."]
+
+
+def test_wrapped_lines_join_until_a_sentence_ends():
+    lines = [
+        "Grupa rozwija kompetencje w zakresie analizy danych i automa-",
+        "tyzacji procesów, co pozwala ograniczyć koszty obsługi klientów",
+        "w kolejnych latach.",
+        "Ryzyko kredytowe",
+        "Grupa monitoruje ekspozycje kredytowe wobec kontrahentów.",
+    ]
+    assert ingest._join_wrapped(lines) == [
+        "Grupa rozwija kompetencje w zakresie analizy danych i automatyzacji procesów, co pozwala ograniczyć koszty obsługi klientów w kolejnych latach.",
+        "Ryzyko kredytowe",
+        "Grupa monitoruje ekspozycje kredytowe wobec kontrahentów.",
+    ]
+
+
+def test_attached_pdf_is_read_and_its_text_follows_the_embedded_block(tmp_path, monkeypatch):
+    monkeypatch.setattr(ingest, "_pdf_paragraphs", lambda block: ["Spółka stosuje sztuczną inteligencję."])
+    doc, blocks = parse(tmp_path, f"Nazwa: informacja_dodatkowa.pdf\n\nZawartosc: JVBERi{B64}\n")
+    assert [(b["kind"], b["text"]) for b in blocks] == [
+        ("text", "Nazwa: informacja_dodatkowa.pdf"),
+        ("embedded", f"[embedded file: {len('Zawartosc: JVBERi' + B64)} characters]"),
+        ("text", "Spółka stosuje sztuczną inteligencję."),
+    ]
+
+
+def test_block_that_is_no_pdf_yields_no_pdf_text():
+    assert ingest._pdf_paragraphs("src=data:image/png;base64," + B64) == []
+
+
+def test_element_attributes_over_several_lines_are_dropped(tmp_path):
+    doc, blocks = parse(tmp_path, """- **body**
+  - **div** (class="awdiv")
+    - **span** (class="awspan"): Kurs akcji w 2024 roku.
+  - **div** (class="awdiv", title="Obraz zawierający tekst, diagram
+Zawartość wygenerowana przez sztuczną inteligencję może być niepoprawna.")
+  - **div** (class="awdiv")
+    - **span** (class="awspan"): Dywidenda wyniosła 3 PLN.
+""")
+    assert [b["text"] for b in blocks] == ["Kurs akcji w 2024 roku.", "Dywidenda wyniosła 3 PLN."]

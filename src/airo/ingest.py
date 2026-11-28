@@ -7,7 +7,10 @@ e-mail addresses with a per-request token) but must be processed only once.
 
 from __future__ import annotations
 
+import base64
 import hashlib
+import io
+import logging
 import re
 from datetime import datetime
 from pathlib import Path
@@ -26,6 +29,36 @@ _TOC_PAGE = re.compile(r"\| \d+$")
 # Page furniture: a block that is only a page number ("12", "F-7", "Page 12",
 # "iv") or the "Table of Contents" link printed on every page.
 _FURNITURE = re.compile(r"^(?:(?:Page\s+)?(?:[A-Z]-)?(?:\d{1,4}|[ivx]{1,5})|Table of Contents)$", re.I)
+# A file embedded in the filing as text (an image, a font, an attached PDF): base64, i.e. long
+# runs of letters and digits without a space. Such a block is no prose; a glossary term found in
+# it ("AI", "ML", "bot") is a coincidence of the encoding.
+_B64_RUN = re.compile(r"[A-Za-z0-9+/=]{60,}")
+_B64_LONG = 1000
+# Block kinds that are kept in the block list, so the text hash is stable, but are not text:
+# retrieve never searches them and never puts them in a passage.
+NOT_TEXT = ("furniture", "embedded")
+# An embedded file is megabytes of encoding; the block keeps its place and its size, not its content.
+_EMBEDDED_NOTE = "[embedded file: {} characters]"
+_NOT_B64 = re.compile(r"[^A-Za-z0-9+/]")
+_PDF_START = "JVBERi"  # "%PDF-" in base64
+_PDF_MAX_PAGES = 500
+
+# A filing the provider renders as a list of its HTML or XML elements instead of as paragraphs:
+# one line per element, "- **span** (class="...", style="..."): word", nested by indentation,
+# often one word per line. `_element_lines` puts the words back into lines of text.
+_ELEMENT = re.compile(r"^(\s*)- \*\*([A-Za-z][\w:.-]*)\*\*(?: \((.*?)\))?(?:: (.*))?$")
+# An element whose attributes run over several lines (a title with a line break in it):
+# its opening line, and the line that closes the attributes.
+_ELEMENT_OPEN = re.compile(r"^(\s*)- \*\*([A-Za-z][\w:.-]*)\*\* \(")
+_ATTRS_CLOSE = re.compile(r"\"\)(?:: (.*))?$")
+_ELEMENT_SHARE = 0.5  # of the non-empty lines; below it the filing is read as ordinary Markdown
+_INLINE = {"span", "a", "b", "i", "u", "em", "strong", "font", "sup", "sub", "small", "nobr", "mark", "abbr", "label"}
+# Elements without prose, with everything nested in them: styles, scripts, page metadata, images.
+_NO_PROSE = {"style", "script", "noscript", "meta", "head", "title", "link", "base", "img", "svg", "path"}
+# A line of a wrapped paragraph is at least this long; a shorter one is a heading, a table cell or a paragraph's last line.
+_WRAPPED_MIN = 40
+_PARAGRAPH_MAX = 3000
+_SENTENCE_END = re.compile(r"[.!?:;…][\"')\]»”’]*$")
 _HEADINGS = {"h1", "h2", "h3", "h4", "h5", "h6"}
 _TEXT_TAGS = _HEADINGS | {"p", "li"}
 _BLOCK_TAGS = _TEXT_TAGS | {"div", "table", "tr", "ul", "ol"}
@@ -59,6 +92,106 @@ _DEI = {
 
 def _norm(text: str) -> str:
     return _WS.sub(" ", text).strip()
+
+
+def is_embedded(text: str) -> bool:
+    """True for a block that is an embedded file: one base64 run of `_B64_LONG` characters, or mostly base64 runs."""
+    runs = [len(m) for m in _B64_RUN.findall(text)]
+    return bool(runs) and (max(runs) >= _B64_LONG or sum(runs) > len(text) / 2)
+
+
+def _element_lines(text: str) -> list[str] | None:
+    """The text lines of a filing rendered as an element list, or None for ordinary Markdown.
+
+    The text of an inline element (`_INLINE`) and a text line under an element continue the
+    line being collected; any other element starts a new one. Attributes are dropped.
+    """
+    lines = [line for line in text.splitlines() if line.strip()]
+    parsed = [_ELEMENT.match(line) if line.lstrip().startswith("- **") else None for line in lines]
+    if not lines or sum(1 for m in parsed if m) < _ELEMENT_SHARE * len(lines):
+        return None
+    out: list[str] = []
+    words: list[str] = []
+    skip = None  # indentation of the `_NO_PROSE` element being skipped
+    in_attrs = False  # inside attributes that run over several lines
+
+    def flush() -> None:
+        line = _norm(" ".join(words))
+        words.clear()
+        if line:
+            out.append(line)
+
+    for line, m in zip(lines, parsed):
+        if in_attrs:
+            close = _ATTRS_CLOSE.search(line)
+            if close:
+                in_attrs = False
+                if close.group(1):
+                    words.append(close.group(1))
+            continue
+        indent = len(m.group(1)) if m else len(line) - len(line.lstrip())
+        if skip is not None and indent > skip:
+            continue
+        skip = None
+        if m is None:
+            opening = _ELEMENT_OPEN.match(line)
+            if opening is None:
+                words.append(line.strip())
+                continue
+            tag, attrs, piece, in_attrs = opening.group(2).lower(), "", None, True
+        else:
+            tag, attrs, piece = m.group(2).lower(), m.group(3) or "", m.group(4)
+        if tag in _NO_PROSE:
+            skip = indent
+            continue
+        if tag not in _INLINE:
+            flush()
+        if piece:
+            words.append(piece)
+    flush()
+    return out
+
+
+def _join_wrapped(lines: list[str]) -> list[str]:
+    """Join the lines of a wrapped paragraph: a full-width line that does not end a sentence continues in the next."""
+    out: list[str] = []
+    last = 0  # length of the line added last
+    for line in lines:
+        if (
+            out and last >= _WRAPPED_MIN and len(out[-1]) < _PARAGRAPH_MAX
+            and not _SENTENCE_END.search(out[-1]) and not _MD_BULLET.match(line)
+            and not is_embedded(line) and not is_embedded(out[-1])
+        ):
+            hyphenated = out[-1].endswith("-") and out[-1][-2:-1].isalpha() and line[:1].islower()
+            out[-1] = out[-1][:-1] + line if hyphenated else out[-1] + " " + line
+        else:
+            out.append(line)
+        last = len(line)
+    return out
+
+
+def _pdf_paragraphs(block: str) -> list[str]:
+    """The paragraphs of a PDF attached to the filing as base64; [] if it is no PDF, has no text or cannot be read."""
+    start = block.find(_PDF_START)
+    if start < 0 or start > 2000:
+        return []
+    try:
+        from pypdf import PdfReader
+    except ImportError:  # the `pdf` extra is not installed: the attachment stays an embedded file
+        return []
+    logging.getLogger("pypdf").setLevel(logging.ERROR)
+    data = _NOT_B64.sub("", block[start:])
+    data = data[: len(data) - 1] if len(data) % 4 == 1 else data + "=" * (-len(data) % 4)
+    lines: list[str] = []
+    try:
+        for page in PdfReader(io.BytesIO(base64.b64decode(data))).pages[:_PDF_MAX_PAGES]:
+            try:
+                lines += [_norm(line) for line in (page.extract_text() or "").splitlines()]
+            except Exception:
+                continue  # one unreadable page does not cost the others
+    except Exception:
+        return []
+    return [p for p in _join_wrapped([line for line in lines if line]) if not is_embedded(p)]
 
 
 def _metadata(root) -> dict:
@@ -151,9 +284,12 @@ def _md_blocks(text: str) -> Iterator[tuple[str, str, int | None]]:
     """Yield (kind, text, level) per paragraph or table row of a Markdown filing, in document order.
 
     `level` is the number of `#` of a Markdown heading and None for every other block,
-    a bold sub-heading included.
+    a bold sub-heading included. A filing rendered as an element list is first put back
+    into lines of text (`_element_lines`, `_join_wrapped`). An embedded file becomes an
+    "embedded" block; an attached PDF is followed by its paragraphs.
     """
-    for line in text.splitlines():
+    elements = _element_lines(text)
+    for line in text.splitlines() if elements is None else _join_wrapped(elements):
         line = line.strip()
         if not line or _MD_RULE.match(line):
             continue  # blank line, or the rule under a table's header row
@@ -171,6 +307,12 @@ def _md_blocks(text: str) -> Iterator[tuple[str, str, int | None]]:
             kind = "heading" if body == line and _MD_BOLD.match(line) and len(text_) <= _MAX_HEADING_CHARS else "text"
         if _FURNITURE.match(text_):
             kind = "furniture"
+        elif is_embedded(text_):
+            # The file keeps its place as a note; an attached PDF is read and its paragraphs follow.
+            yield "embedded", _EMBEDDED_NOTE.format(len(text_)), None
+            for paragraph in _pdf_paragraphs(text_):
+                yield "text", paragraph, None
+            continue
         if text_:
             yield kind, text_, level if kind == "heading" else None
 
@@ -245,6 +387,8 @@ def _assemble(raw: Iterator[tuple[str, str, int | None]], sections_mode: str = "
     blocks, sections, levels = [], {}, []
     section = heading = None
     for kind, text, level in raw:
+        if kind not in NOT_TEXT and is_embedded(text):
+            kind, text = "embedded", _EMBEDDED_NOTE.format(len(text))  # kept like furniture; retrieve skips it
         item = _ITEM.match(text) if len(text) <= _MAX_HEADING_CHARS else None
         if item and kind == "row" and _TOC_PAGE.search(text):
             item = None  # contents entry; the real heading further down opens the section

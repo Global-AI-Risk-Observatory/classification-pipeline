@@ -17,6 +17,8 @@ from __future__ import annotations
 import re
 from collections import Counter
 
+from .ingest import NOT_TEXT
+
 # (name, pattern, case sensitive). Kept as the UK pipeline had them.
 REFERENCE_PATTERNS: tuple[tuple[str, str, bool], ...] = (
     ("artificial_intelligence", r"\bartificial\s+intelligence\b", False),
@@ -113,7 +115,7 @@ def outside(blocks: list[dict], passages: list[dict]) -> dict:
     by_pattern: Counter = Counter()
     n = 0
     for b in blocks:
-        if b["kind"] == "furniture" or b["i"] in covered:
+        if b["kind"] in NOT_TEXT or b["i"] in covered:
             continue
         if names := find(b["text"]):
             n += 1

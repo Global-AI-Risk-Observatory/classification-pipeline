@@ -2077,3 +2077,16 @@ def test_export_marks_one_main_report_and_writes_the_duplicate_check(tmp_path):
     assert read_jsonl(out / "chunks.jsonl")[0]["release_year"] == "2025"
     labelled = read_jsonl(out / "results" / "classified_chunks.jsonl")
     assert {l["chunk_id"]: l.get("copied_from") for l in labelled} == {"aaaa:1-1": "bbbb:1-1", "bbbb:1-1": None}
+
+
+# classify: a passage too long to be a passage is set aside
+
+
+def test_oversize_sets_a_too_long_task_aside_without_its_text():
+    from airo import classify
+
+    short = {"passage_id": "a:1-3", "company": "A", "form": "10-K", "matched_terms": {"ai": ["AI"]}, "text": "We use AI."}
+    long = {**short, "passage_id": "a:5-7", "text": "x" * (classify.MAX_TASK_CHARS + 1)}
+    kept, dropped = classify.oversize([(short, {}), (long, {})])
+    assert [t["passage_id"] for t, _ in kept] == ["a:1-3"]
+    assert dropped == [{"passage_id": "a:5-7", "company": "A", "form": "10-K", "chars": classify.MAX_TASK_CHARS + 1, "matched_terms": {"ai": ["AI"]}}]
