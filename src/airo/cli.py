@@ -2,7 +2,7 @@
 
     python -m airo fetch <out> --types T      -> <out>/markdown/<filing id>.md, <out>/manifest/<filing id>.json
     python -m airo run <dir-or-files...>      -> docs/<doc_id>/{document.json,blocks.jsonl,passages.jsonl}, index/files.jsonl
-    python -m airo tasks                      -> tasks.jsonl, copies.jsonl, codebook.md, hints.jsonl
+    python -m airo tasks                      -> tasks.jsonl, copies.jsonl, oversize.jsonl, codebook.md, hints.jsonl
     python -m airo accept <file> --coder X    -> labels/X.jsonl (validated)
     python -m airo adjudicate                 -> labels_final.jsonl, agreement.json
     python -m airo aggregate                  -> report_summary.jsonl, reports/<doc_id>.md, recall_check.json
@@ -74,6 +74,9 @@ def cmd_tasks(args) -> None:
             for row in classify.tasks([doc], [p for p in passages if p["mention"] == "implicit"]):
                 hh.write(json.dumps(row, ensure_ascii=False) + "\n")
                 hints += 1
+    # A passage too long to be a passage is set aside and listed, never classified.
+    entries, too_long = classify.oversize(entries)
+    _write(args.data / "oversize.jsonl", too_long)
     # The same text within a company and release year is labelled once; the copies take its label in `adjudicate`.
     tasks, copies = classify.collapse_copies(entries)
     # So is a near copy (at least 90% of words shared); its label is flagged in `adjudicate` if a quote is not in its text.
@@ -84,7 +87,8 @@ def cmd_tasks(args) -> None:
     (args.data / "codebook.md").write_text(taxonomy.codebook(), encoding="utf-8")
     print(
         f"{len(tasks)} task(s) from direct mentions, {len(copies)} copies take the label of another task, "
-        f"{len(near)} near copies, {hints} context passage(s) as hints, codebook v{taxonomy.TAXONOMY_VERSION}"
+        f"{len(near)} near copies, {len(too_long)} over {classify.MAX_TASK_CHARS} characters set aside, "
+        f"{hints} context passage(s) as hints, codebook v{taxonomy.TAXONOMY_VERSION}"
     )
 
 

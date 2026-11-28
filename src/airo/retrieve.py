@@ -11,6 +11,7 @@ plus the glossary of the company's industry.
 from __future__ import annotations
 
 from .glossary import Matcher, load
+from .ingest import NOT_TEXT
 
 # Every passage is one of two kinds of mention:
 #   "direct"    at least one ai-tier term: a candidate AI statement, goes to the
@@ -25,7 +26,8 @@ def _extend(blocks: list[dict], i: int, step: int, context: int) -> int:
     """Index of the outermost block a window around hit `i` takes in direction `step`.
 
     Takes up to `context` real blocks within the hit's section. Page furniture
-    (page numbers, "Table of Contents") does not count and is stepped over; a
+    (page numbers, "Table of Contents") and embedded files (see ingest.NOT_TEXT)
+    do not count and are stepped over; a
     heading after the hit starts the next topic and ends the window, while a
     heading before it may be taken as its title.
     """
@@ -35,7 +37,7 @@ def _extend(blocks: list[dict], i: int, step: int, context: int) -> int:
         kind = blocks[k]["kind"]
         if step > 0 and kind == "heading":
             break
-        if kind != "furniture":
+        if kind not in NOT_TEXT:
             end, taken = k, taken + 1
         k += step
     return end
@@ -50,14 +52,14 @@ def passages(
     """Group hit blocks with `context` neighbours on each side into passages.
 
     Windows never cross a section boundary; overlapping or touching windows merge.
-    Page furniture never hits and is left out of the passage text. Each passage
+    Page furniture and embedded files never hit and are left out of the passage text. Each passage
     carries `mention`: "direct" or "implicit" (see MENTIONS).
     """
     matcher = matcher or load(doc.get("isic_class"))
     hits = {
         b["i"]: terms
         for b in blocks
-        if b["kind"] != "furniture" and (terms := matcher.find_detailed(b["text"]))
+        if b["kind"] not in NOT_TEXT and (terms := matcher.find_detailed(b["text"]))
     }
     windows: list[list[int]] = []
     for i in sorted(hits):
@@ -96,7 +98,7 @@ def passages(
                 "text": "\n\n".join(
                     blocks[i]["text"]
                     for i in range(start, end + 1)
-                    if blocks[i]["kind"] != "furniture"
+                    if blocks[i]["kind"] not in NOT_TEXT
                 ),
             }
         )

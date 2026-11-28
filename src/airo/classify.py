@@ -19,6 +19,10 @@ from pydantic import ValidationError
 from .taxonomy import TAXONOMY_VERSION, Label
 
 _WS = re.compile(r"\s+")
+# A passage longer than this is never sent to the classifier: `oversize` sets it aside and
+# `tasks` lists it in oversize.jsonl. A passage is a few paragraphs; one of this length is
+# text the reader did not divide into paragraphs, and 40 of them exceed a request's input limit.
+MAX_TASK_CHARS = 20_000
 _SINGLE = ("ai_reference", "adoption_stage", "substantiveness")
 _MULTI = ("roles", "risk_types", "mit_subdomains", "ai_kinds", "business_functions", "governance_responses", "disclosure_traits")
 
@@ -41,6 +45,20 @@ def tasks(docs: list[dict], passages: list[dict]) -> list[dict]:
             }
         )
     return out
+
+
+def oversize(entries: list[tuple[dict, dict]], max_chars: int = MAX_TASK_CHARS) -> tuple[list[tuple[dict, dict]], list[dict]]:
+    """Split (task, doc) entries into those to classify and a record of each task longer than `max_chars` (without its text)."""
+    kept, dropped = [], []
+    for task, doc in entries:
+        if len(task["text"]) <= max_chars:
+            kept.append((task, doc))
+        else:
+            dropped.append({
+                "passage_id": task["passage_id"], "company": task["company"], "form": task["form"],
+                "chars": len(task["text"]), "matched_terms": task["matched_terms"],
+            })
+    return kept, dropped
 
 
 def _squash(text: str) -> str:

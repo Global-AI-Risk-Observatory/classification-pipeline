@@ -9,6 +9,8 @@ dependencies = ["lxml>=5", "pydantic>=2"]
 dev = ["pytest>=8"]
 gemini = ["google-genai>=1"]
 gcs = ["google-cloud-storage>=2"]
+# Reads the text of PDFs attached to a filing; without it they are skipped as embedded files.
+pdf = ["pypdf==7.0.0"]
 
 [build-system]
 requires = ["setuptools>=68"]
