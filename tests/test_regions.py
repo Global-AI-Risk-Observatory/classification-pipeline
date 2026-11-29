@@ -279,3 +279,11 @@ def test_manifest_of_an_eu_filing_has_its_language_and_the_provider_type_as_form
     row = fetch.manifest_row(filing, "5.md")
     assert row["language"] == "de" and row["form"] == "Annual Report (ESEF)" and row["country"] == "DE"
     assert regions.company_key(row) == "LEI5"
+
+
+def test_switzerland_is_its_own_region_and_identifies_a_company_by_lei():
+    from airo import regions
+
+    assert regions.of_country("CH") is regions.CH
+    assert regions.CH.sections == "items_or_headings"
+    assert regions.company_key({"country": "CH", "cik": None, "lei": "529900XYZ"}) == "529900XYZ"

@@ -42,7 +42,9 @@ class Region:
 
 US = Region("us", "US", ("US",), ("en",), ("cik",), "items")
 EU = Region("eu", "EU", EU_COUNTRIES, ("en", "de", "fr", "es"), ("cik", "lei"), "items_or_headings")
-REGIONS = {r.name: r for r in (US, EU)}
+# Switzerland is not an EU member; its companies report in German, French, Italian or English.
+CH = Region("ch", "Switzerland", ("CH",), ("en", "de", "fr", "it"), ("cik", "lei"), "items_or_headings")
+REGIONS = {r.name: r for r in (US, EU, CH)}
 
 # A manifest field the provider did not fill holds this text instead (see fetch.MISSING).
 _UNKNOWN = "not provided by the data provider"
