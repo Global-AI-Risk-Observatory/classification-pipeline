@@ -251,3 +251,82 @@ Zawartość wygenerowana przez sztuczną inteligencję może być niepoprawna.")
     - **span** (class="awspan"): Dywidenda wyniosła 3 PLN.
 """)
     assert [b["text"] for b in blocks] == ["Kurs akcji w 2024 roku.", "Dywidenda wyniosła 3 PLN."]
+
+
+# --- filings in Chinese ---------------------------------------------------------------------------
+
+# Enough Chinese text for the filing to count as written in Chinese (ingest.is_unspaced).
+ZH_BODY = "公司主营业务为新能源电池的研发、生产和销售，报告期内经营情况良好，主要产品的市场占有率稳步提升。\n\n"
+
+
+def zh_blocks(tmp_path, text: str):
+    return parse(tmp_path, ZH_BODY + text)[1][1:]
+
+
+def test_spaces_between_chinese_characters_are_the_page_s_line_breaks(tmp_path):
+    (block,) = zh_blocks(tmp_path, "通过 机器学习、深度学习等技术，识别数据的特征、属性和模式，并根据预设的分类标准对数据进行 准确的分类。\n")
+    assert block["text"] == "通过机器学习、深度学习等技术，识别数据的特征、属性和模式，并根据预设的分类标准对数据进行准确的分类。"
+
+
+def test_a_space_next_to_latin_text_stays(tmp_path):
+    (block,) = zh_blocks(tmp_path, "公司引入 AI Agent 平台，并部署 DeepSeek 模型。\n")
+    assert block["text"] == "公司引入 AI Agent 平台，并部署 DeepSeek 模型。"
+
+
+def test_a_paragraph_broken_by_the_page_is_one_block(tmp_path):
+    blocks = zh_blocks(tmp_path, (
+        "（1）截至本承诺函出具之日，承诺人及承诺人直接或间接控制的下属单位并未以任何方式直接或间接从事与发行人主营业务存在同业\n\n"
+        "竞争或潜在同业竞争的业务。\n\n"
+        "发行人主营业务为研发全栈 GPU 产品。\n"
+    ))
+    assert [b["text"] for b in blocks] == [
+        "（1）截至本承诺函出具之日，承诺人及承诺人直接或间接控制的下属单位并未以任何方式直接或间接从事与发行人主营业务存在同业竞争或潜在同业竞争的业务。",
+        "发行人主营业务为研发全栈 GPU 产品。",
+    ]
+
+
+def test_the_page_number_and_the_running_header_between_two_halves_do_not_split_the_paragraph(tmp_path):
+    header = "某某科技股份有限公司 2025 年年度报告全文\n\n"
+    blocks = zh_blocks(tmp_path, header * 5 + (
+        "当所购建或者生产符合资本化条件的资产达到预定可使用或可销售状态时，借款费用停止资本\n\n"
+        "52 / 208\n\n" + header +
+        "化。\n"
+    ))
+    assert [b["kind"] for b in blocks] == ["furniture"] * 5 + ["text", "furniture", "furniture"]
+    assert blocks[5]["text"] == "当所购建或者生产符合资本化条件的资产达到预定可使用或可销售状态时，借款费用停止资本化。"
+
+
+def test_a_line_that_names_the_report_once_is_text(tmp_path):
+    (block,) = zh_blocks(tmp_path, "详见公司披露的 2025 年年度报告\n")
+    assert block["kind"] == "text"
+
+
+def test_the_note_for_an_omitted_picture_is_furniture(tmp_path):
+    kinds = [b["kind"] for b in zh_blocks(tmp_path, "==> picture [483 x 172] intentionally omitted <==\n\n【AI Agent 智能咨询】\n")]
+    assert kinds == ["furniture", "text"]
+
+
+def test_a_short_numbered_line_is_a_heading_and_a_numbered_sentence_is_not(tmp_path):
+    blocks = zh_blocks(tmp_path, (
+        "（4）践行绿色发展理念，推进零碳工厂建设\n\n"
+        "公司持续推进零碳工厂建设。\n\n"
+        "（1）资产支出已经发生，资产支出包括为购建或者生产符合资本化条件的资产而以支付现金的形式发生的支出；\n"
+    ))
+    assert [b["kind"] for b in blocks] == ["heading", "text", "text"]
+    assert blocks[1]["heading"] == "（4）践行绿色发展理念，推进零碳工厂建设"
+
+
+def test_a_complete_sentence_is_not_joined_with_the_next_paragraph(tmp_path):
+    blocks = zh_blocks(tmp_path, "公司全面启动智能制造工程，系统推进数字化工厂建设。\n\n公司引入先进信息系统。\n")
+    assert len(blocks) == 2
+
+
+def test_a_line_break_inside_a_table_cell_does_not_split_a_chinese_word(tmp_path):
+    (row,) = zh_blocks(tmp_path, "| 北京华大九天<br>科技股份有限<br>公司 | EDA<br>工具软件 | 1,463,126.84 |\n")
+    assert row["kind"] == "row" and row["text"] == "北京华大九天科技股份有限公司 | EDA 工具软件 | 1,463,126.84"
+
+
+def test_a_filing_in_english_is_read_as_before(tmp_path):
+    doc, blocks = parse(tmp_path, COVER + "**Item 1. Business**\n\nWe mine uranium<br>in Texas\n\n52 / 208\n\nand in Wyoming.\n")
+    assert [b["text"] for b in blocks[-3:]] == ["We mine uranium<br>in Texas", "52 / 208", "and in Wyoming."]
+    assert [b["kind"] for b in blocks[-3:]] == ["text", "text", "text"]

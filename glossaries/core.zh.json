@@ -1,0 +1,1343 @@
+{
+ "id": "core.zh",
+ "name": "Core AI vocabulary, Chinese",
+ "summary": "177 Chinese terms (125 of tier `ai`, 52 of tier `context`) with 108 further wordings, in the 13 groups of the English core glossary (core.json), for wordings that core.json does not match: Chinese terms in simplified characters, their forms in traditional characters where reports use them, terms of Chinese AI regulation, Chinese AI products and vendors, and wordings around which Chinese reports discuss AI. It applies only to filings whose language is zh, together with core.json, which matches the English terms these filings use unchanged (AI, LLM, GPU, DeepSeek); English entries are therefore not repeated here, with the exception of AIGC, AIDC, Agent, Token and Kimi, which core.json lacks as stand-alone wordings. Not a translation of core.json. Candidates came from three sources: 284 wordings written from domain knowledge by a language model and counted beforehand in the filings; the Chinese wordings that the model deepseek-v4.1-flash-1017 (on Google Cloud) named for each of the 502 entries of core.json; and that model's review of the first list and its additions per group (713 further wordings in all). Every one of the 997 wordings was then checked on the 1,797 filings of gs://airo-filings-raw/China/airo-filings-2026 (1,606 of them mainly in Chinese, 110 in traditional characters): it was counted (hits, filings, share of hits in table rows), up to 12 passages with the wording were drawn from different filings (5,305 passages), and the same model labeled each passage as about AI, about related technology without AI, or unrelated (a name, an accounting item, an everyday word). A term is of tier `ai` if at least two thirds of its passages are about AI, of tier `context` if at least a quarter are, and was left out below a quarter or if half or more of its passages are unrelated; a variant follows the tier of its term. By this rule the frequent stand-ins 智能化 (1 of 12 passages about AI), 数智化 (2 of 12), 智能制造 (0 of 12), 智能工厂, 数据中心, 数字孪生, 技术迭代, 科技伦理 and 降本增效 are left out, and so are names that are also ordinary words (星火, 天工, 百川, 元宝). A wording contained in another wording of this file or in an English term (人工智能技术, AI芯片, 端侧AI) is not listed, because the shorter wording already matches it. 16 wordings have no hit in these filings and 45 have fewer than four passages; they are kept where the term is unambiguous (regulation and product names, technical terms, traditional-character forms). Chinese is written without spaces, so a wording is a hit anywhere in a sentence: for filings in zh, glossary.py does not treat a Chinese character next to a term as part of a word and ignores spaces between Chinese characters. Status: labels by one language model on 12 passages per wording from the filings of one year; to be checked by a native speaker.",
+ "terms": [
+  {
+   "term": "人工智能",
+   "tier": "ai",
+   "group": "general",
+   "variants": [
+    "人工智慧"
+   ],
+   "why": "the core term; 人工智慧 is the wording in traditional characters"
+  },
+  {
+   "term": "智能算法",
+   "tier": "ai",
+   "group": "general",
+   "variants": [
+    "算法模型"
+   ],
+   "why": "intelligent algorithm, algorithm model: stand-alone wordings for AI methods"
+  },
+  {
+   "term": "机器智能",
+   "tier": "ai",
+   "group": "general",
+   "why": "machine intelligence"
+  },
+  {
+   "term": "认知智能",
+   "tier": "ai",
+   "group": "general",
+   "why": "cognitive intelligence"
+  },
+  {
+   "term": "群体智能",
+   "tier": "ai",
+   "group": "general",
+   "why": "swarm intelligence, named in the national AI development plan of 2017"
+  },
+  {
+   "term": "类脑智能",
+   "tier": "ai",
+   "group": "general",
+   "why": "brain-inspired intelligence"
+  },
+  {
+   "term": "边缘智能",
+   "tier": "ai",
+   "group": "general",
+   "why": "edge intelligence, AI on edge devices"
+  },
+  {
+   "term": "增强智能",
+   "tier": "ai",
+   "group": "general",
+   "variants": [
+    "超级智能"
+   ],
+   "why": "augmented intelligence, superintelligence"
+  },
+  {
+   "term": "专家系统",
+   "tier": "context",
+   "group": "general",
+   "why": "expert system"
+  },
+  {
+   "term": "智能化升级",
+   "tier": "context",
+   "group": "general",
+   "variants": [
+    "智能化转型"
+   ],
+   "why": "\"intelligent\" upgrading and transformation; the bare word 智能化 is left out, see the summary"
+  },
+  {
+   "term": "数智化转型",
+   "tier": "context",
+   "group": "general",
+   "why": "\"digital-intelligent\" transformation; the bare word 数智化 is left out, see the summary"
+  },
+  {
+   "term": "黑灯工厂",
+   "tier": "context",
+   "group": "general",
+   "why": "lights-out factory"
+  },
+  {
+   "term": "智慧城市",
+   "tier": "context",
+   "group": "general",
+   "why": "smart city"
+  },
+  {
+   "term": "人形机器人",
+   "tier": "context",
+   "group": "general",
+   "variants": [
+    "人形機器人"
+   ],
+   "why": "humanoid robot"
+  },
+  {
+   "term": "机器学习",
+   "tier": "ai",
+   "group": "techniques",
+   "variants": [
+    "機器學習"
+   ],
+   "why": "machine learning"
+  },
+  {
+   "term": "深度学习",
+   "tier": "ai",
+   "group": "techniques",
+   "variants": [
+    "深度學習"
+   ],
+   "why": "deep learning"
+  },
+  {
+   "term": "神经网络",
+   "tier": "ai",
+   "group": "techniques",
+   "variants": [
+    "神經網絡",
+    "神經網路"
+   ],
+   "why": "neural network"
+  },
+  {
+   "term": "强化学习",
+   "tier": "ai",
+   "group": "techniques",
+   "variants": [
+    "強化學習"
+   ],
+   "why": "reinforcement learning"
+  },
+  {
+   "term": "监督学习",
+   "tier": "ai",
+   "group": "techniques",
+   "variants": [
+    "无监督学习",
+    "自监督学习"
+   ],
+   "why": "supervised, unsupervised and self-supervised learning"
+  },
+  {
+   "term": "迁移学习",
+   "tier": "ai",
+   "group": "techniques",
+   "why": "transfer learning"
+  },
+  {
+   "term": "联邦学习",
+   "tier": "ai",
+   "group": "techniques",
+   "why": "federated learning"
+  },
+  {
+   "term": "学习算法",
+   "tier": "ai",
+   "group": "techniques",
+   "why": "learning algorithm"
+  },
+  {
+   "term": "自然语言处理",
+   "tier": "ai",
+   "group": "techniques",
+   "variants": [
+    "自然語言處理",
+    "自然语言理解",
+    "自然语言交互"
+   ],
+   "why": "natural language processing, understanding and interaction"
+  },
+  {
+   "term": "语义理解",
+   "tier": "ai",
+   "group": "techniques",
+   "variants": [
+    "语义分析",
+    "语义识别"
+   ],
+   "why": "semantic understanding, analysis and recognition"
+  },
+  {
+   "term": "计算机视觉",
+   "tier": "ai",
+   "group": "techniques",
+   "variants": [
+    "計算機視覺"
+   ],
+   "why": "computer vision"
+  },
+  {
+   "term": "图像识别",
+   "tier": "ai",
+   "group": "techniques",
+   "variants": [
+    "圖像識別",
+    "影像识别",
+    "视觉识别"
+   ],
+   "why": "image and visual recognition"
+  },
+  {
+   "term": "目标检测",
+   "tier": "ai",
+   "group": "techniques",
+   "variants": [
+    "视频分析"
+   ],
+   "why": "object detection, video analytics"
+  },
+  {
+   "term": "人脸识别",
+   "tier": "ai",
+   "group": "techniques",
+   "variants": [
+    "人臉識別"
+   ],
+   "why": "face recognition"
+  },
+  {
+   "term": "语音识别",
+   "tier": "ai",
+   "group": "techniques",
+   "variants": [
+    "語音識別"
+   ],
+   "why": "speech recognition"
+  },
+  {
+   "term": "语音合成",
+   "tier": "ai",
+   "group": "techniques",
+   "why": "speech synthesis"
+  },
+  {
+   "term": "智能语音",
+   "tier": "ai",
+   "group": "techniques",
+   "variants": [
+    "智能語音",
+    "语音交互"
+   ],
+   "why": "intelligent speech technology, voice interaction"
+  },
+  {
+   "term": "声纹识别",
+   "tier": "ai",
+   "group": "techniques",
+   "why": "voiceprint recognition"
+  },
+  {
+   "term": "光学字符识别",
+   "tier": "ai",
+   "group": "techniques",
+   "variants": [
+    "文字识别"
+   ],
+   "why": "optical character recognition"
+  },
+  {
+   "term": "机器翻译",
+   "tier": "ai",
+   "group": "techniques",
+   "variants": [
+    "智能翻译"
+   ],
+   "why": "machine translation"
+  },
+  {
+   "term": "情感分析",
+   "tier": "ai",
+   "group": "techniques",
+   "why": "sentiment analysis"
+  },
+  {
+   "term": "分类模型",
+   "tier": "ai",
+   "group": "techniques",
+   "why": "classification model"
+  },
+  {
+   "term": "认知计算",
+   "tier": "ai",
+   "group": "techniques",
+   "why": "cognitive computing"
+  },
+  {
+   "term": "多模态",
+   "tier": "ai",
+   "group": "techniques",
+   "variants": [
+    "多模態"
+   ],
+   "why": "multimodal, in Chinese reports used for models and interaction"
+  },
+  {
+   "term": "自动驾驶",
+   "tier": "ai",
+   "group": "techniques",
+   "variants": [
+    "自動駕駛"
+   ],
+   "why": "autonomous driving"
+  },
+  {
+   "term": "智能驾驶",
+   "tier": "ai",
+   "group": "techniques",
+   "variants": [
+    "智能駕駛",
+    "高阶智驾"
+   ],
+   "why": "intelligent driving"
+  },
+  {
+   "term": "智驾",
+   "tier": "context",
+   "group": "techniques",
+   "variants": [
+    "辅助驾驶",
+    "无人驾驶"
+   ],
+   "why": "short for intelligent driving; driver assistance; driverless"
+  },
+  {
+   "term": "机器视觉",
+   "tier": "context",
+   "group": "techniques",
+   "variants": [
+    "機器視覺"
+   ],
+   "why": "machine vision, in Chinese reports mostly inspection equipment"
+  },
+  {
+   "term": "智能识别",
+   "tier": "context",
+   "group": "techniques",
+   "variants": [
+    "模式识别"
+   ],
+   "why": "intelligent recognition, pattern recognition"
+  },
+  {
+   "term": "知识图谱",
+   "tier": "context",
+   "group": "techniques",
+   "variants": [
+    "知識圖譜"
+   ],
+   "why": "knowledge graph"
+  },
+  {
+   "term": "推荐算法",
+   "tier": "context",
+   "group": "techniques",
+   "variants": [
+    "算法推荐",
+    "推荐系统"
+   ],
+   "why": "recommendation algorithm and system; 算法推荐 is the wording of the 2022 regulation"
+  },
+  {
+   "term": "异常检测",
+   "tier": "context",
+   "group": "techniques",
+   "variants": [
+    "舆情分析"
+   ],
+   "why": "anomaly detection, public-opinion analysis"
+  },
+  {
+   "term": "预测模型",
+   "tier": "context",
+   "group": "techniques",
+   "why": "predictive model"
+  },
+  {
+   "term": "数据挖掘",
+   "tier": "context",
+   "group": "techniques",
+   "why": "data mining"
+  },
+  {
+   "term": "生成式人工智能",
+   "tier": "ai",
+   "group": "generative",
+   "variants": [
+    "生成式AI",
+    "生成式"
+   ],
+   "why": "generative AI; 生成式 alone covers 生成式模型 and 生成式技术"
+  },
+  {
+   "term": "AIGC",
+   "tier": "ai",
+   "group": "generative",
+   "case_sensitive_variants": [
+    "AIGC"
+   ],
+   "why": "AI-generated content, the usual abbreviation for generative AI in Chinese reports"
+  },
+  {
+   "term": "大模型",
+   "tier": "ai",
+   "group": "generative",
+   "why": "\"large model\": the usual Chinese word for foundation models and large language models"
+  },
+  {
+   "term": "小模型",
+   "tier": "ai",
+   "group": "generative",
+   "why": "\"small model\", the counterpart of 大模型"
+  },
+  {
+   "term": "大语言模型",
+   "tier": "ai",
+   "group": "generative",
+   "variants": [
+    "大型语言模型",
+    "语言模型",
+    "大語言模型",
+    "語言模型"
+   ],
+   "why": "large language model, language model"
+  },
+  {
+   "term": "基础模型",
+   "tier": "ai",
+   "group": "generative",
+   "variants": [
+    "基座模型"
+   ],
+   "why": "foundation model"
+  },
+  {
+   "term": "开源模型",
+   "tier": "ai",
+   "group": "generative",
+   "why": "open-source model"
+  },
+  {
+   "term": "预训练",
+   "tier": "ai",
+   "group": "generative",
+   "variants": [
+    "预训练模型"
+   ],
+   "why": "pre-training, pre-trained model"
+  },
+  {
+   "term": "模型微调",
+   "tier": "ai",
+   "group": "generative",
+   "why": "fine-tuning of a model"
+  },
+  {
+   "term": "扩散模型",
+   "tier": "ai",
+   "group": "generative",
+   "why": "diffusion model"
+  },
+  {
+   "term": "文生图",
+   "tier": "ai",
+   "group": "generative",
+   "variants": [
+    "文生视频",
+    "图生视频"
+   ],
+   "why": "text-to-image, text-to-video, image-to-video"
+  },
+  {
+   "term": "文本生成",
+   "tier": "ai",
+   "group": "generative",
+   "variants": [
+    "内容生成"
+   ],
+   "why": "text generation, content generation"
+  },
+  {
+   "term": "提示词",
+   "tier": "ai",
+   "group": "generative",
+   "variants": [
+    "提示工程"
+   ],
+   "why": "prompt, prompt engineering"
+  },
+  {
+   "term": "思维链",
+   "tier": "ai",
+   "group": "generative",
+   "why": "chain of thought"
+  },
+  {
+   "term": "检索增强生成",
+   "tier": "ai",
+   "group": "generative",
+   "variants": [
+    "检索增强"
+   ],
+   "why": "retrieval-augmented generation"
+  },
+  {
+   "term": "深度合成",
+   "tier": "ai",
+   "group": "generative",
+   "why": "deep synthesis, the wording of the 2023 regulation on synthetic content"
+  },
+  {
+   "term": "数字分身",
+   "tier": "ai",
+   "group": "generative",
+   "why": "digital replica of a person"
+  },
+  {
+   "term": "聊天机器人",
+   "tier": "ai",
+   "group": "generative",
+   "variants": [
+    "客服机器人"
+   ],
+   "why": "chatbot, customer service bot"
+  },
+  {
+   "term": "智能问答",
+   "tier": "ai",
+   "group": "generative",
+   "variants": [
+    "智能对话"
+   ],
+   "why": "intelligent question answering and dialog"
+  },
+  {
+   "term": "智能助手",
+   "tier": "ai",
+   "group": "generative",
+   "variants": [
+    "智能助理",
+    "语音助手",
+    "数字助手"
+   ],
+   "why": "intelligent, voice and digital assistant"
+  },
+  {
+   "term": "智能写作",
+   "tier": "ai",
+   "group": "generative",
+   "variants": [
+    "智能创作"
+   ],
+   "why": "AI writing, AI content creation"
+  },
+  {
+   "term": "代码生成",
+   "tier": "ai",
+   "group": "generative",
+   "why": "code generation"
+  },
+  {
+   "term": "知识蒸馏",
+   "tier": "ai",
+   "group": "generative",
+   "variants": [
+    "模型蒸馏"
+   ],
+   "why": "knowledge distillation, model distillation"
+  },
+  {
+   "term": "向量数据库",
+   "tier": "ai",
+   "group": "generative",
+   "why": "vector database"
+  },
+  {
+   "term": "词元",
+   "tier": "ai",
+   "group": "generative",
+   "variants": [
+    "Token"
+   ],
+   "why": "token, the unit of model input and output; reports mostly write Token"
+  },
+  {
+   "term": "数字人",
+   "tier": "context",
+   "group": "generative",
+   "variants": [
+    "虚拟人"
+   ],
+   "why": "digital human, virtual human"
+  },
+  {
+   "term": "微调",
+   "tier": "context",
+   "group": "generative",
+   "why": "fine-tuning; also an everyday word for a small adjustment"
+  },
+  {
+   "term": "知识库",
+   "tier": "context",
+   "group": "generative",
+   "why": "knowledge base, in Chinese reports often the knowledge base of an AI assistant"
+  },
+  {
+   "term": "智能体",
+   "tier": "ai",
+   "group": "agents",
+   "variants": [
+    "智能體"
+   ],
+   "why": "AI agent in Chinese usage"
+  },
+  {
+   "term": "智能代理",
+   "tier": "ai",
+   "group": "agents",
+   "why": "intelligent agent"
+  },
+  {
+   "term": "具身智能",
+   "tier": "ai",
+   "group": "agents",
+   "why": "embodied AI"
+  },
+  {
+   "term": "数字员工",
+   "tier": "ai",
+   "group": "agents",
+   "variants": [
+    "數字員工"
+   ],
+   "why": "digital employee"
+  },
+  {
+   "term": "工具调用",
+   "tier": "ai",
+   "group": "agents",
+   "why": "tool calling by a model"
+  },
+  {
+   "term": "智能投顾",
+   "tier": "ai",
+   "group": "agents",
+   "variants": [
+    "智能投研"
+   ],
+   "why": "robo-advisor, AI investment research"
+  },
+  {
+   "term": "Agent",
+   "tier": "context",
+   "group": "agents",
+   "why": "agent, used unchanged in Chinese reports; also an insurance or sales agent"
+  },
+  {
+   "term": "智能机器人",
+   "tier": "context",
+   "group": "agents",
+   "why": "intelligent robot"
+  },
+  {
+   "term": "智能算力",
+   "tier": "ai",
+   "group": "compute_infrastructure",
+   "why": "AI computing power"
+  },
+  {
+   "term": "智能计算",
+   "tier": "ai",
+   "group": "compute_infrastructure",
+   "why": "AI computing"
+  },
+  {
+   "term": "智能芯片",
+   "tier": "ai",
+   "group": "compute_infrastructure",
+   "why": "AI chip"
+  },
+  {
+   "term": "智能数据中心",
+   "tier": "ai",
+   "group": "compute_infrastructure",
+   "variants": [
+    "AIDC"
+   ],
+   "case_sensitive_variants": [
+    "AIDC"
+   ],
+   "why": "AI data center"
+  },
+  {
+   "term": "智能基础设施",
+   "tier": "ai",
+   "group": "compute_infrastructure",
+   "why": "AI infrastructure"
+  },
+  {
+   "term": "训练集群",
+   "tier": "ai",
+   "group": "compute_infrastructure",
+   "why": "training cluster"
+  },
+  {
+   "term": "加速计算",
+   "tier": "ai",
+   "group": "compute_infrastructure",
+   "why": "accelerated computing"
+  },
+  {
+   "term": "高带宽内存",
+   "tier": "ai",
+   "group": "compute_infrastructure",
+   "why": "high-bandwidth memory for AI accelerators"
+  },
+  {
+   "term": "存算一体",
+   "tier": "ai",
+   "group": "compute_infrastructure",
+   "why": "computing-in-memory"
+  },
+  {
+   "term": "端侧",
+   "tier": "ai",
+   "group": "compute_infrastructure",
+   "why": "on-device, as in 端侧AI and 端侧模型"
+  },
+  {
+   "term": "算力",
+   "tier": "context",
+   "group": "compute_infrastructure",
+   "why": "computing power: in Chinese reports half of the passages are about AI"
+  },
+  {
+   "term": "智算",
+   "tier": "context",
+   "group": "compute_infrastructure",
+   "variants": [
+    "智算中心",
+    "智能计算中心"
+   ],
+   "why": "short for AI computing; AI computing center; also part of company names"
+  },
+  {
+   "term": "智能云",
+   "tier": "context",
+   "group": "compute_infrastructure",
+   "why": "\"intelligent cloud\", AI cloud services"
+  },
+  {
+   "term": "服务器",
+   "tier": "context",
+   "group": "compute_infrastructure",
+   "why": "server; in Chinese reports half of the passages are about AI servers"
+  },
+  {
+   "term": "边缘计算",
+   "tier": "context",
+   "group": "compute_infrastructure",
+   "why": "edge computing"
+  },
+  {
+   "term": "异构计算",
+   "tier": "context",
+   "group": "compute_infrastructure",
+   "why": "heterogeneous computing"
+  },
+  {
+   "term": "光模块",
+   "tier": "context",
+   "group": "compute_infrastructure",
+   "why": "optical module for AI data centers"
+  },
+  {
+   "term": "训练数据",
+   "tier": "ai",
+   "group": "data_training",
+   "variants": [
+    "訓練數據"
+   ],
+   "why": "training data"
+  },
+  {
+   "term": "模型训练",
+   "tier": "ai",
+   "group": "data_training",
+   "variants": [
+    "模型訓練",
+    "训练模型"
+   ],
+   "why": "model training"
+  },
+  {
+   "term": "模型推理",
+   "tier": "ai",
+   "group": "data_training",
+   "variants": [
+    "推理"
+   ],
+   "why": "model inference; 推理 alone is also the everyday word for reasoning, in these reports it is used for models"
+  },
+  {
+   "term": "模型性能",
+   "tier": "ai",
+   "group": "data_training",
+   "why": "model performance"
+  },
+  {
+   "term": "参数量",
+   "tier": "ai",
+   "group": "data_training",
+   "why": "parameter count of a model"
+  },
+  {
+   "term": "数据标注",
+   "tier": "ai",
+   "group": "data_training",
+   "variants": [
+    "数据标记",
+    "标注数据"
+   ],
+   "why": "data labeling"
+  },
+  {
+   "term": "语料",
+   "tier": "ai",
+   "group": "data_training",
+   "why": "training corpus"
+  },
+  {
+   "term": "合成数据",
+   "tier": "ai",
+   "group": "data_training",
+   "why": "synthetic data"
+  },
+  {
+   "term": "高质量数据集",
+   "tier": "ai",
+   "group": "data_training",
+   "variants": [
+    "大规模数据集"
+   ],
+   "why": "high-quality data set, a policy term for AI training data; large data set"
+  },
+  {
+   "term": "特征工程",
+   "tier": "ai",
+   "group": "data_training",
+   "why": "feature engineering"
+  },
+  {
+   "term": "模型开发",
+   "tier": "context",
+   "group": "data_training",
+   "why": "model development"
+  },
+  {
+   "term": "数据集",
+   "tier": "context",
+   "group": "data_training",
+   "variants": [
+    "數據集"
+   ],
+   "why": "data set"
+  },
+  {
+   "term": "海量数据",
+   "tier": "context",
+   "group": "data_training",
+   "why": "massive data"
+  },
+  {
+   "term": "模型部署",
+   "tier": "ai",
+   "group": "deployment_operations",
+   "why": "model deployment"
+  },
+  {
+   "term": "私有化部署",
+   "tier": "ai",
+   "group": "deployment_operations",
+   "why": "on-premises deployment, in Chinese reports mostly of models"
+  },
+  {
+   "term": "智能客服",
+   "tier": "ai",
+   "group": "deployment_operations",
+   "why": "AI customer service"
+  },
+  {
+   "term": "智能推荐",
+   "tier": "ai",
+   "group": "deployment_operations",
+   "why": "intelligent recommendation"
+  },
+  {
+   "term": "智能搜索",
+   "tier": "ai",
+   "group": "deployment_operations",
+   "why": "intelligent search"
+  },
+  {
+   "term": "智能审核",
+   "tier": "ai",
+   "group": "deployment_operations",
+   "why": "AI review of documents and content"
+  },
+  {
+   "term": "智能质检",
+   "tier": "ai",
+   "group": "deployment_operations",
+   "why": "AI quality inspection"
+  },
+  {
+   "term": "预测性维护",
+   "tier": "ai",
+   "group": "deployment_operations",
+   "why": "predictive maintenance"
+  },
+  {
+   "term": "辅助诊断",
+   "tier": "ai",
+   "group": "deployment_operations",
+   "why": "assisted diagnosis"
+  },
+  {
+   "term": "智能解决方案",
+   "tier": "ai",
+   "group": "deployment_operations",
+   "why": "intelligent solutions"
+  },
+  {
+   "term": "智能决策",
+   "tier": "context",
+   "group": "deployment_operations",
+   "variants": [
+    "智慧决策"
+   ],
+   "why": "intelligent decision-making"
+  },
+  {
+   "term": "辅助决策",
+   "tier": "context",
+   "group": "deployment_operations",
+   "variants": [
+    "决策支持"
+   ],
+   "why": "decision support"
+  },
+  {
+   "term": "智能排产",
+   "tier": "context",
+   "group": "deployment_operations",
+   "variants": [
+    "智能调度"
+   ],
+   "why": "intelligent production planning, scheduling and dispatch"
+  },
+  {
+   "term": "智能审批",
+   "tier": "context",
+   "group": "deployment_operations",
+   "why": "intelligent approval of applications"
+  },
+  {
+   "term": "智能风控",
+   "tier": "context",
+   "group": "deployment_operations",
+   "why": "intelligent risk control"
+  },
+  {
+   "term": "智能诊断",
+   "tier": "context",
+   "group": "deployment_operations",
+   "why": "intelligent diagnosis"
+  },
+  {
+   "term": "本地化部署",
+   "tier": "context",
+   "group": "deployment_operations",
+   "why": "local deployment"
+  },
+  {
+   "term": "场景落地",
+   "tier": "context",
+   "group": "deployment_operations",
+   "variants": [
+    "落地应用",
+    "应用落地"
+   ],
+   "why": "putting a technology into use in application scenarios"
+  },
+  {
+   "term": "生成式人工智能服务管理暂行办法",
+   "tier": "ai",
+   "group": "governance_regulation",
+   "why": "Interim Measures for the Management of Generative AI Services (2023)"
+  },
+  {
+   "term": "算法推荐管理规定",
+   "tier": "ai",
+   "group": "governance_regulation",
+   "why": "Provisions on the Management of Algorithmic Recommendations (2022), short and full title"
+  },
+  {
+   "term": "深度合成管理规定",
+   "tier": "ai",
+   "group": "governance_regulation",
+   "why": "Provisions on the Management of Deep Synthesis (2023), short and full title"
+  },
+  {
+   "term": "生成合成内容",
+   "tier": "ai",
+   "group": "governance_regulation",
+   "variants": [
+    "内容标识"
+   ],
+   "why": "AI-generated synthetic content and its labeling (measures of 2025)"
+  },
+  {
+   "term": "算法备案",
+   "tier": "ai",
+   "group": "governance_regulation",
+   "variants": [
+    "大模型备案"
+   ],
+   "why": "filing of an algorithm or a large model with the regulator"
+  },
+  {
+   "term": "人工智能伦理",
+   "tier": "ai",
+   "group": "governance_regulation",
+   "why": "AI ethics"
+  },
+  {
+   "term": "人工智能治理",
+   "tier": "ai",
+   "group": "governance_regulation",
+   "variants": [
+    "算法治理"
+   ],
+   "why": "AI governance, algorithm governance"
+  },
+  {
+   "term": "人工智能安全",
+   "tier": "ai",
+   "group": "governance_regulation",
+   "why": "AI safety"
+  },
+  {
+   "term": "可信人工智能",
+   "tier": "ai",
+   "group": "governance_regulation",
+   "variants": [
+    "负责任的人工智能",
+    "可信AI"
+   ],
+   "why": "trustworthy AI, responsible AI"
+  },
+  {
+   "term": "人工智能法",
+   "tier": "ai",
+   "group": "governance_regulation",
+   "why": "AI law, including the EU AI Act in Chinese (人工智能法案)"
+  },
+  {
+   "term": "可解释性",
+   "tier": "ai",
+   "group": "governance_regulation",
+   "variants": [
+    "可解释",
+    "算法透明"
+   ],
+   "why": "explainability, algorithm transparency"
+  },
+  {
+   "term": "算法歧视",
+   "tier": "ai",
+   "group": "governance_regulation",
+   "variants": [
+    "算法偏见"
+   ],
+   "why": "algorithmic discrimination, algorithmic bias"
+  },
+  {
+   "term": "算法安全",
+   "tier": "context",
+   "group": "governance_regulation",
+   "why": "algorithm security"
+  },
+  {
+   "term": "自动化决策",
+   "tier": "context",
+   "group": "governance_regulation",
+   "why": "automated decision-making, the wording of the Personal Information Protection Law"
+  },
+  {
+   "term": "通义千问",
+   "tier": "ai",
+   "group": "products_vendors",
+   "variants": [
+    "千问",
+    "通义"
+   ],
+   "why": "Alibaba's models"
+  },
+  {
+   "term": "文心一言",
+   "tier": "ai",
+   "group": "products_vendors",
+   "variants": [
+    "文心大模型"
+   ],
+   "why": "Baidu's models"
+  },
+  {
+   "term": "豆包",
+   "tier": "ai",
+   "group": "products_vendors",
+   "why": "ByteDance's assistant"
+  },
+  {
+   "term": "腾讯混元",
+   "tier": "ai",
+   "group": "products_vendors",
+   "why": "Tencent's model"
+  },
+  {
+   "term": "盘古大模型",
+   "tier": "ai",
+   "group": "products_vendors",
+   "why": "Huawei's model"
+  },
+  {
+   "term": "讯飞星火",
+   "tier": "ai",
+   "group": "products_vendors",
+   "variants": [
+    "星火大模型"
+   ],
+   "why": "iFlytek's model"
+  },
+  {
+   "term": "智谱",
+   "tier": "ai",
+   "group": "products_vendors",
+   "why": "Zhipu AI"
+  },
+  {
+   "term": "月之暗面",
+   "tier": "ai",
+   "group": "products_vendors",
+   "variants": [
+    "Kimi"
+   ],
+   "why": "Moonshot AI and its assistant"
+  },
+  {
+   "term": "深度求索",
+   "tier": "ai",
+   "group": "products_vendors",
+   "why": "the Chinese name of DeepSeek"
+  },
+  {
+   "term": "商汤",
+   "tier": "ai",
+   "group": "products_vendors",
+   "why": "SenseTime"
+  },
+  {
+   "term": "昇腾",
+   "tier": "ai",
+   "group": "products_vendors",
+   "variants": [
+    "昇思"
+   ],
+   "why": "Huawei's AI chips and AI framework"
+  },
+  {
+   "term": "飞桨",
+   "tier": "ai",
+   "group": "products_vendors",
+   "why": "Baidu's deep learning framework"
+  },
+  {
+   "term": "英伟达",
+   "tier": "context",
+   "group": "products_vendors",
+   "why": "Nvidia"
+  },
+  {
+   "term": "百度智能云",
+   "tier": "context",
+   "group": "products_vendors",
+   "why": "Baidu AI Cloud"
+  },
+  {
+   "term": "模型幻觉",
+   "tier": "ai",
+   "group": "risks_failures",
+   "variants": [
+    "幻觉"
+   ],
+   "why": "model hallucination; 幻觉 alone is also the everyday word, in these reports it is used for models"
+  },
+  {
+   "term": "算法黑箱",
+   "tier": "ai",
+   "group": "risks_failures",
+   "variants": [
+    "黑箱"
+   ],
+   "why": "black box"
+  },
+  {
+   "term": "伦理风险",
+   "tier": "context",
+   "group": "risks_failures",
+   "variants": [
+    "伦理问题"
+   ],
+   "why": "ethical risk, ethical issues"
+  },
+  {
+   "term": "深度伪造",
+   "tier": "ai",
+   "group": "security_misuse",
+   "variants": [
+    "深度偽造",
+    "换脸"
+   ],
+   "why": "deepfake, face swapping"
+  },
+  {
+   "term": "对抗样本",
+   "tier": "ai",
+   "group": "security_misuse",
+   "variants": [
+    "对抗攻击"
+   ],
+   "why": "adversarial example, adversarial attack"
+  },
+  {
+   "term": "提示注入",
+   "tier": "ai",
+   "group": "security_misuse",
+   "variants": [
+    "数据投毒",
+    "模型窃取"
+   ],
+   "why": "prompt injection, data poisoning, model theft"
+  },
+  {
+   "term": "内容安全",
+   "tier": "context",
+   "group": "security_misuse",
+   "variants": [
+    "内容审核"
+   ],
+   "why": "content safety, content moderation"
+  },
+  {
+   "term": "反欺诈",
+   "tier": "context",
+   "group": "security_misuse",
+   "why": "anti-fraud"
+  },
+  {
+   "term": "人机协同",
+   "tier": "ai",
+   "group": "workforce_society",
+   "variants": [
+    "人机协作"
+   ],
+   "why": "human-machine collaboration"
+  },
+  {
+   "term": "算法工程师",
+   "tier": "context",
+   "group": "workforce_society",
+   "why": "algorithm engineer"
+  },
+  {
+   "term": "替代人工",
+   "tier": "context",
+   "group": "workforce_society",
+   "why": "replacing manual work"
+  },
+  {
+   "term": "人机交互",
+   "tier": "context",
+   "group": "workforce_society",
+   "variants": [
+    "人機交互",
+    "智能交互"
+   ],
+   "why": "human-machine interaction, intelligent interaction"
+  },
+  {
+   "term": "科技巨头",
+   "tier": "context",
+   "group": "workforce_society",
+   "why": "big tech companies"
+  },
+  {
+   "term": "大数据",
+   "tier": "context",
+   "group": "euphemisms",
+   "variants": [
+    "大數據"
+   ],
+   "why": "big data"
+  },
+  {
+   "term": "数据智能",
+   "tier": "context",
+   "group": "euphemisms",
+   "why": "data intelligence"
+  },
+  {
+   "term": "新兴技术",
+   "tier": "context",
+   "group": "euphemisms",
+   "why": "emerging technology"
+  },
+  {
+   "term": "智改数转",
+   "tier": "context",
+   "group": "euphemisms",
+   "why": "intelligent upgrading and digital transformation, a policy slogan"
+  }
+ ]
+}

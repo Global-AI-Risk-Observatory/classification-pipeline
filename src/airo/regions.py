@@ -44,7 +44,10 @@ US = Region("us", "US", ("US",), ("en",), ("cik",), "items")
 EU = Region("eu", "EU", EU_COUNTRIES, ("en", "de", "fr", "es"), ("cik", "lei"), "items_or_headings")
 # Switzerland is not an EU member; its companies report in German, French, Italian or English.
 CH = Region("ch", "Switzerland", ("CH",), ("en", "de", "fr", "it"), ("cik", "lei"), "items_or_headings")
-REGIONS = {r.name: r for r in (US, EU, CH)}
+# Mainland China: annual reports in Chinese, some in English. The provider gives most of these
+# companies neither a CIK nor an LEI; the ticker of the mainland exchanges identifies them.
+CN = Region("cn", "China", ("CN",), ("zh", "en"), ("cik", "lei", "ticker"), "items_or_headings")
+REGIONS = {r.name: r for r in (US, EU, CH, CN)}
 
 # A manifest field the provider did not fill holds this text instead (see fetch.MISSING).
 _UNKNOWN = "not provided by the data provider"

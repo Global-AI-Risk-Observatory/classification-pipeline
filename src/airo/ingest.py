@@ -280,19 +280,145 @@ def _raw_blocks(body) -> Iterator[tuple[str, str, int | None]]:
             yield kind, text, level if kind == "heading" else None
 
 
+# --- Chinese filings -------------------------------------------------------------------------
+# A filing written in Chinese (`is_unspaced`) comes from a PDF: the provider's Markdown keeps the
+# line breaks of the page as spaces inside a paragraph and as <br> inside a table cell, prints the
+# running header and the page number of every page as a paragraph, and breaks a paragraph in two
+# where the page or the column ends. The rules below apply to such a filing only.
+_HAN = "㐀-鿿"
+_HAN_CHAR = re.compile(f"[{_HAN}]")
+_HAN_SHARE = 0.2  # of the characters that are not spaces; below it the filing is read as before
+_WIDE = _HAN + "　-〿＀-￯"  # Chinese characters, Chinese and full-width punctuation
+_WIDE_GAP = re.compile(rf"(?<=[{_WIDE}])[ \t]+(?=[{_WIDE}])")
+_BR = re.compile(r"\s*<br\s*/?>\s*", re.I)
+# A page number ("52 / 208", "第 5 页", "- 12 -") or the note the converter leaves for a picture.
+_HAN_FURNITURE = re.compile(
+    r"^(?:\d{1,4}\s*/\s*\d{1,4}|第\s*\d{1,4}\s*页(?:\s*共\s*\d{1,4}\s*页)?|[-–—]\s*\d{1,4}\s*[-–—]"
+    r"|==>\s*picture.*intentionally omitted\s*<==)$"
+)
+# The running header of a page names the report ("某某股份有限公司 2025 年年度报告全文", with or
+# without the page number). It is furniture only if the same line stands on many pages.
+_REPORT_NAME = re.compile(r"年度报告|年度報告|年报|年報|Annual Report", re.I)
+_HEADER_MAX_CHARS = 80
+_HEADER_MIN_PAGES = 5
+_DIGITS = re.compile(r"\d+")
+# A numbered heading: "第三节 管理层讨论与分析", "（一）公司发展战略", "三、经营情况", "(4) 收入", "2、…".
+_HAN_NUMBERED = re.compile(
+    r"^(?:第\s*[一二三四五六七八九十百零〇\d]+\s*[节章部分条項项]"
+    r"|[（(]\s*[一二三四五六七八九十\d]{1,3}\s*[）)]"
+    r"|[一二三四五六七八九十]{1,3}\s*[、.．]"
+    r"|\d{1,2}\s*[、．]"
+    r"|[①②③④⑤⑥⑦⑧⑨⑩])"
+)
+_HAN_HEADING_MAX = 40
+# A Chinese sentence, clause list or quotation ends here; a paragraph that ends otherwise goes on.
+_HAN_END = re.compile(r"[。！？；：…!?;:.][”’」』）)》】\"']*$")
+_HAN_SPLIT_MIN = 25  # a paragraph broken by the page is at least this long; a shorter line is a label
+_HAN_OPEN = "，、"  # a comma at the end of a line: the sentence goes on
+_HAN_CONTINUES = "，。、；：）》」』”’"  # a line that starts with one of these continues a sentence
+
+
+def is_unspaced(text: str) -> bool:
+    """True for a filing written mainly in Chinese, a script without spaces between words."""
+    letters = sum(1 for ch in text if not ch.isspace())
+    return bool(letters) and len(_HAN_CHAR.findall(text)) >= _HAN_SHARE * letters
+
+
+def _unbreak(text: str) -> str:
+    """Take the page's line breaks out of Chinese text: <br> and the spaces between Chinese characters."""
+    text = _BR.sub(lambda m: "" if _between_wide(text, m.start(), m.end()) else " ", text)
+    return _WIDE_GAP.sub("", text)
+
+
+def _between_wide(text: str, start: int, end: int) -> bool:
+    return bool(start and end < len(text) and re.match(f"[{_WIDE}]", text[start - 1]) and re.match(f"[{_WIDE}]", text[end]))
+
+
+def _header_key(line: str) -> str:
+    return _DIGITS.sub("#", _WS.sub("", line))
+
+
+def _running_headers(lines: list[str]) -> set[str]:
+    """The lines that name the report and stand on at least `_HEADER_MIN_PAGES` pages, page numbers aside."""
+    counts: dict[str, int] = {}
+    for line in lines:
+        line = _MD_MARKS.sub("", line).strip()
+        if line and len(line) <= _HEADER_MAX_CHARS and not line.startswith("|") and _REPORT_NAME.search(line):
+            key = _header_key(line)
+            counts[key] = counts.get(key, 0) + 1
+    return {key for key, n in counts.items() if n >= _HEADER_MIN_PAGES}
+
+
+def _is_numbered_heading(text: str) -> bool:
+    return len(text) <= _HAN_HEADING_MAX and text[-1] not in "。；，、,;" and bool(_HAN_NUMBERED.match(text))
+
+
+def _goes_on(first: str, second: str) -> bool:
+    """True if `second` continues the paragraph `first`, which the page or the column broke in two."""
+    return (
+        _HAN_SPLIT_MIN <= len(first) < _PARAGRAPH_MAX
+        and (bool(_HAN_CHAR.match(first[-1])) or first[-1] in _HAN_OPEN)
+        and not _HAN_END.search(first)
+        and (bool(_HAN_CHAR.match(second[0])) or second[0] in _HAN_CONTINUES)
+        and not _HAN_NUMBERED.match(second)
+    )
+
+
+def _join_split(raw: Iterator[tuple[str, str, int | None]]) -> Iterator[tuple[str, str, int | None]]:
+    """Put the two halves of a paragraph of a Chinese filing back together.
+
+    A text block that does not end a sentence continues in the next text block (`_goes_on`). Page
+    furniture between the two halves (the page number, the running header) is moved behind the
+    joined paragraph; a heading, a table row or an embedded file between them ends the paragraph.
+    """
+    open_text: str | None = None
+    held: list[tuple[str, str, int | None]] = []  # furniture met while the paragraph was open
+    for kind, text, level in raw:
+        if open_text is not None:
+            if kind == "furniture":
+                held.append((kind, text, level))
+                continue
+            if kind == "text" and _goes_on(open_text, text):
+                open_text += text
+                continue
+            yield "text", open_text, None
+            yield from held
+            open_text, held = None, []
+        if kind == "text":
+            open_text = text
+        else:
+            yield kind, text, level
+    if open_text is not None:
+        yield "text", open_text, None
+        yield from held
+
+
 def _md_blocks(text: str) -> Iterator[tuple[str, str, int | None]]:
     """Yield (kind, text, level) per paragraph or table row of a Markdown filing, in document order.
 
     `level` is the number of `#` of a Markdown heading and None for every other block,
     a bold sub-heading included. A filing rendered as an element list is first put back
     into lines of text (`_element_lines`, `_join_wrapped`). An embedded file becomes an
-    "embedded" block; an attached PDF is followed by its paragraphs.
+    "embedded" block; an attached PDF is followed by its paragraphs. A filing in Chinese
+    (`is_unspaced`) is read without the line breaks of its pages, and its split paragraphs
+    are joined (`_join_split`).
     """
+    han = is_unspaced(text)
+    stream = _md_stream(text, han)
+    return _join_split(stream) if han else stream
+
+
+def _md_stream(text: str, han: bool) -> Iterator[tuple[str, str, int | None]]:
+    """The blocks of `_md_blocks` before split paragraphs are joined; `han`: the filing is in Chinese."""
     elements = _element_lines(text)
-    for line in text.splitlines() if elements is None else _join_wrapped(elements):
+    lines = text.splitlines() if elements is None else _join_wrapped(elements)
+    headers = _running_headers(lines) if han else set()
+    for line in lines:
         line = line.strip()
         if not line or _MD_RULE.match(line):
             continue  # blank line, or the rule under a table's header row
+        if han:
+            line = _unbreak(line)
         level = None
         if line.startswith("|"):
             cells = [_norm(_MD_MARKS.sub("", c)) for c in line.strip("|").split("|")]
@@ -305,7 +431,11 @@ def _md_blocks(text: str) -> Iterator[tuple[str, str, int | None]]:
             text_ = _norm(_MD_MARKS.sub("", body))
             # A short paragraph that is bold from end to end is a sub-heading.
             kind = "heading" if body == line and _MD_BOLD.match(line) and len(text_) <= _MAX_HEADING_CHARS else "text"
-        if _FURNITURE.match(text_):
+        if han and text_:
+            text_ = _WIDE_GAP.sub("", text_)
+            if kind == "text" and _is_numbered_heading(text_):
+                kind = "heading"  # a sub-heading like a bold one: it has no level
+        if _FURNITURE.match(text_) or (han and (_HAN_FURNITURE.match(text_) or (kind != "row" and _header_key(text_) in headers))):
             kind = "furniture"
         elif is_embedded(text_):
             # The file keeps its place as a note; an attached PDF is read and its paragraphs follow.

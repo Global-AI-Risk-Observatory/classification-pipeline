@@ -1547,6 +1547,100 @@ the same company; 0.78 million input and 0.17 million output tokens over both pa
 - In the Spanish and Irish samples looked at, the report began with the financial statements; whether the
   management report is a separate filing there was not checked.
 
+## 32. Filings in Chinese: region, glossary, matching and reading
+
+**Status: built on 2026-12-01 on the branch `classifications-asia` (from `multi-region`), tested with unit tests and
+measured on the 1,797 filings of `gs://airo-filings-raw/China/airo-filings-2026`. Not merged; no classifier run; the
+glossary is not checked by a native speaker.**
+
+**Why.** A first pass over these filings (the pipeline of entry 31 with a glossary translated from `core.json` by a
+translation model) gave 45,246 passages, 39,210 of them mainly in Chinese. Of the Chinese ones, 27,802 were table rows;
+of the 11,408 in running text, about 11 % broke off in the middle of a sentence, about 9 % held a sentence split over
+two blocks, and about 17 % held a page header, a page number or the converter's note for an omitted picture.
+
+**Facts the change rests on.**
+- *Matching.* `glossary.py` accepted a term only with no word character before and after it. Chinese is written without
+  spaces, and a Chinese character is a word character: 人工智能 inside a sentence was no hit, and neither was "AI" in
+  "公司的AI能力". Counted on the 1,797 filings: 人工智能 1,456 hits under the old rule and 7,801 without it, "AI" 14,699
+  and 22,906, 大模型 177 and 3,462.
+- *The translated glossary.* Its 502 entries were the English entries translated one by one. 62.5 % of the Chinese
+  passages came from "MLOps", whose translations were 有限公司 ("Co., Ltd.") and 机械设备 ("machinery"); further hits came
+  from 生产 ("production", for "productionise"), 化 (a suffix, for "debiasing"), 数据 ("data", for "Databricks") and 湖南
+  (Hunan, for "Hunyuan"). Under the old matching rule these matched only where a table cell or a `<br>` stood next to
+  them, which is why most passages were table rows. The words Chinese reports use (大模型, 智能体, 算力) were missing.
+- *The provider's Markdown.* These filings are converted from PDF. Checked on three filings: a paragraph is one line
+  with a space where each line of the page ended (1,147, 1,545 and 1,218 spaces between two Chinese characters per
+  filing); a table cell holds `<br>` at its line breaks; the running header and the page number of every page are
+  paragraphs; a paragraph that runs over a page or column break is two paragraphs.
+- *The manifest* of these filings holds country `CN`, language `zh`, the ticker and the exchange, and mostly neither a
+  CIK nor an LEI.
+
+**Change.**
+- `regions.py`: region `cn` (mainland China), languages `zh` and `en`, a company identified by its CIK, else its LEI,
+  else its ticker; sections as in the EU region.
+- `glossary.py`: for a filing in a language written without spaces (`UNSPACED`, now `zh`), only a Latin letter or a
+  digit next to a term makes it part of a longer word, and spaces between Chinese characters are ignored. Every other
+  language keeps the rule it had.
+- `glossaries/core.zh.json`: 177 terms (125 `ai`, 52 `context`) with 108 further wordings, used together with
+  `core.json`. Not a translation. 997 candidate wordings (284 written from domain knowledge by a language model; 713
+  from the model `deepseek-v4.1-flash-1017` on Google Cloud, which named the Chinese wording of each entry of
+  `core.json`, reviewed the first list and added terms per group) were each counted in the 1,797 filings; up to 12
+  passages per wording were drawn from different filings (5,305 passages) and labeled by the same model as about AI,
+  about related technology, or unrelated. Tier `ai`: at least two thirds of the passages about AI; `context`: at least
+  a quarter; left out below that or if half or more are unrelated. Of the 997 wordings, 304 have no hit, 160 fail the
+  rule, 136 contain a wording that is kept, 112 pass the rule and were not taken (109 of them in at most ten filings),
+  and 285 are in the file. The method and the wordings left out are in the file's `summary`.
+- `ingest.py`, for a filing written mainly in Chinese (at least 20 % of its characters; `is_unspaced`) and for no
+  other: spaces between Chinese characters and `<br>` are taken out; a page number ("52 / 208"), the note for an
+  omitted picture and a line that names the report and stands on at least five pages are page furniture; a paragraph
+  that does not end a sentence is joined with the paragraph that continues it, also across page furniture; a short
+  numbered line ("（4）践行绿色发展理念，推进零碳工厂建设", "第三节 …", "2、…") is a heading, so that a passage ends before
+  the next topic and carries its own heading.
+
+**Measured.** The 1,797 filings read by `ingest.parse` and `retrieve.passages` with the reader of `multi-region` and
+with the new one, both with `core.json`, `core.zh.json` and the new matching rule (no industry glossaries):
+
+| | Reader of `multi-region` | New reader |
+|---|---|---|
+| Passages | 19,891 | 19,640 |
+| of them mainly in Chinese | 16,850 | 16,606 |
+| Filings with a passage | 1,562 | 1,563 |
+| Chinese passages with a space between two Chinese characters | 10,294 | 18 |
+| Chinese passages with `<br>` | 2,361 | 0 |
+| Chinese passages that are table rows | 3,483 | 3,649 |
+| Chinese passages in running text | 13,367 | 12,957 |
+| of them with a page header, page number or picture note | 2,532 | 7 |
+| of them whose last block breaks off (a line of more than 25 characters ending on a character or a comma) | 1,015 | 255 |
+| of them with a sentence split over two blocks | 1,909 | 531 |
+| Blocks of kind furniture | 163,468 | 564,224 |
+| Blocks of kind heading | 1,243,806 | 1,411,384 |
+
+The three shares of the first pass (11 %, 9 %, 17 %) and the last three rows of passages here are measured by the
+same character rules, not by reading the reports. With the translated glossary the first pass had 71 % table rows
+among its Chinese passages; with `core.zh.json` it is 21 % (old reader) and 22 % (new reader).
+
+**US and EU unchanged.** The reader's new rules apply only to a filing that `is_unspaced`, the matching rule only to
+language `zh`; a test reads an English filing with `<br>` and "52 / 208" in it and gets the blocks it got before. All
+392 unit tests pass. No regression run on US or EU filings was made for this change.
+
+**Not better / open.**
+- No classifier run on Chinese passages; the codebook was not tested on Chinese text.
+- The labels behind the glossary come from one language model on 12 passages per wording from one year; a term with
+  7 or 8 of 12 passages about AI could fall on either side of the two-thirds line with another sample. The years
+  2023 to 2025 (7,287, 7,359 and 7,271 files) are not counted.
+- The rule leaves out the most frequent stand-ins for AI in Chinese reports: 智能化 (12,005 hits in 1,363 filings, 1 of
+  12 passages about AI), 数智化 (2 of 12) and 智能制造 (0 of 12). Whether they are counted as `context` is to be decided.
+- 255 passages still break off and 531 still hold a split sentence: a paragraph is joined only if its first half is at
+  least 25 characters long and ends on a Chinese character or a comma, so a half that ends on a digit or a Latin
+  letter stays split.
+- The 87 industry glossaries exist for Chinese only as a machine translation, which is not in the repository; a
+  Chinese filing gets the English industry glossary of its ISIC class.
+- `n_words` counts words separated by spaces and is not a measure of length for Chinese text.
+- 110 of the 1,797 filings are in traditional characters; the glossary holds traditional forms for the main terms only.
+- 1,606 of the 1,797 filings have more than 30 % Chinese characters. How many of the others fall under the reader's
+  20 % line was not counted; a filing below it is read as before.
+- The README does not yet name the region `cn`.
+
 ## To be decided
 
 Open decisions after the v0.10 subset tests of 2026-10-31 (entries 18 to 22), with the figures they

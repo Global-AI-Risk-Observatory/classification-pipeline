@@ -28,6 +28,13 @@ def test_a_country_of_no_region_is_refused():
         regions.of_country("JP")
 
 
+def test_mainland_china_is_its_own_region_and_identifies_a_company_by_its_ticker():
+    assert regions.of_country("CN") is regions.CN
+    assert regions.CN.languages == ("zh", "en") and regions.CN.sections == "items_or_headings"
+    missing = "not provided by the data provider"
+    assert regions.company_key({"country": "CN", "cik": missing, "lei": missing, "ticker": "603031"}) == "603031"
+
+
 def test_eu_has_27_member_states():
     assert len(set(regions.EU_COUNTRIES)) == 27
 
@@ -155,7 +162,7 @@ def test_a_language_without_a_glossary_gets_the_english_core_only():
     assert glossary.load(None).sources == ["core"]
 
 
-@pytest.mark.parametrize("code", ["de", "fr", "es", "pl"])
+@pytest.mark.parametrize("code", ["de", "fr", "es", "pl", "zh"])
 def test_language_glossaries_hold_terms_of_both_tiers_with_a_reason(code):
     terms = json.loads((glossary.GLOSSARY_DIR / f"core.{code}.json").read_text(encoding="utf-8"))["terms"]
     core_groups = {t["group"] for t in json.loads((glossary.GLOSSARY_DIR / "core.json").read_text(encoding="utf-8"))["terms"]}
@@ -166,6 +173,30 @@ def test_language_glossaries_hold_terms_of_both_tiers_with_a_reason(code):
 def test_a_polish_term_hits_in_its_inflected_form_and_only_in_polish_filings():
     assert "sztuczna inteligencja" in _hits("Spółka wdraża rozwiązania oparte na sztucznej inteligencji.", "pl")
     assert _hits("Spółka wdraża rozwiązania oparte na sztucznej inteligencji.", "en") == []
+
+
+def test_a_chinese_term_hits_inside_a_sentence_and_only_in_chinese_filings():
+    # Chinese has no spaces between words: the term is a hit with Chinese characters on both sides.
+    assert "人工智能" in _hits("公司利用人工智能算法和模型，对数据进行自动识别。", "zh")
+    assert "大模型" in _hits("推动行业大模型在客服场景落地。", "zh")
+    assert _hits("公司利用人工智能算法和模型。", "en") == []
+    assert _hits("公司利用人工智能算法和模型。", None) == []
+
+
+def test_a_space_between_chinese_characters_does_not_hide_a_term():
+    # The provider's Markdown keeps the line breaks of the page as spaces.
+    assert "机器学习" in _hits("通过机 器学习、深度学习等技术，识别数据的特征。", "zh")
+
+
+def test_an_english_term_hits_next_to_chinese_characters():
+    assert "artificial intelligence" in _hits("公司的AI能力持续提升。", "zh")
+    assert _hits("公司向MAIN项目增资。", "zh") == []  # "AI" inside a Latin word is still no hit
+    assert _hits("公司的AI能力持续提升。", "en") == []  # the rule of every other language is unchanged
+
+
+def test_ordinary_chinese_words_are_no_ai_terms():
+    text = "深圳市顺诚乐丰商业有限公司 | 生产 | 标准 | 数据 | 湖南 | 机械设备"
+    assert glossary.load(None, language="zh").find(text) == {}
 
 
 # --- tasks and prompts ---------------------------------------------------------------------------

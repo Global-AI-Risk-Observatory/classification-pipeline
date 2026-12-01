@@ -23,13 +23,26 @@ GLOSSARY_DIR = Path(os.environ.get("AIRO_GLOSSARIES") or Path(__file__).resolve(
 TIERS = ("ai", "context")
 
 
-def _pattern(phrase: str) -> str:
+# A term is a whole word: no word character directly before or after it.
+_BEFORE, _AFTER = r"(?<!\w)", r"(?!\w)"
+# Chinese is written without spaces between words, so in a Chinese filing (`UNSPACED`) a Chinese
+# character next to a term is not part of that term's word: "人工智能" is a hit inside
+# "利用人工智能算法", and "AI" inside "公司的AI能力". There, only a Latin letter or a digit continues a word.
+UNSPACED = ("zh",)
+_BEFORE_LATIN, _AFTER_LATIN = r"(?<![A-Za-z0-9_])", r"(?![A-Za-z0-9_])"
+_HAN = "㐀-鿿"
+# A space inside Chinese text is a line break of the page, not a word boundary ("人工 智能").
+_HAN_GAP = re.compile(rf"(?<=[{_HAN}])[ \t　]+(?=[{_HAN}])")
+
+
+def _pattern(phrase: str, unspaced: bool = False) -> str:
     """Regex for a phrase: whole words, any hyphen/space joining, optional plural."""
     tokens = [re.escape(t) for t in re.split(r"[-\s]+", phrase.strip()) if t]
-    return r"(?<!\w)" + r"[-\s]?".join(tokens) + r"(?:s|es)?(?!\w)"
+    before, after = (_BEFORE_LATIN, _AFTER_LATIN) if unspaced else (_BEFORE, _AFTER)
+    return before + r"[-\s]?".join(tokens) + r"(?:s|es)?" + after
 
 
-def _trie_regex(phrases: list[str]) -> str:
+def _trie_regex(phrases: list[str], unspaced: bool = False) -> str:
     """One regex matching any of the phrases, with shared prefixes merged.
 
     A flat alternation of ~2,000 phrases makes Python's regex engine try every
@@ -58,14 +71,16 @@ def _trie_regex(phrases: list[str]) -> str:
         body = parts[0] if len(parts) == 1 and not optional else "(?:" + "|".join(parts) + ")"
         return body + "?" if optional else body
 
-    return r"(?<!\w)" + build(trie) + r"(?:s|es)?(?!\w)"
+    before, after = (_BEFORE_LATIN, _AFTER_LATIN) if unspaced else (_BEFORE, _AFTER)
+    return before + build(trie) + r"(?:s|es)?" + after
 
 
 class Matcher:
     """Finds glossary terms in text. Built once per industry, reused for every block."""
 
-    def __init__(self, glossaries: list[tuple[str, list[dict]]]):
+    def __init__(self, glossaries: list[tuple[str, list[dict]]], unspaced: bool = False):
         self.sources = [name for name, _ in glossaries]
+        self.unspaced = unspaced  # the filing's language is written without spaces (see UNSPACED)
         # Canonical term -> group: the core glossary's group, "industry" for an industry glossary's term.
         self.groups: dict[str, str] = {}
         self._terms: list[tuple[str, str, re.Pattern]] = []  # (canonical term, tier, regex)
@@ -82,11 +97,11 @@ class Matcher:
                     seen.add(key)
                     (exact_phrases if phrase in exact else loose_phrases).append(phrase)
                     flags = 0 if phrase in exact else re.I
-                    self._terms.append((t["term"], t["tier"], re.compile(_pattern(phrase), flags)))
+                    self._terms.append((t["term"], t["tier"], re.compile(_pattern(phrase, unspaced), flags)))
         # Pre-filter: one trie regex per case mode rejects the (vast majority
         # of) blocks without any term; only hit blocks are searched per term.
         self._any = [
-            re.compile(_trie_regex(p), flags)
+            re.compile(_trie_regex(p, unspaced), flags)
             for p, flags in ((exact_phrases, 0), (loose_phrases, re.I))
             if p
         ]
@@ -100,6 +115,8 @@ class Matcher:
 
     def find_detailed(self, text: str) -> dict[str, dict[str, list[str]]]:
         """Return {tier: {canonical term: [wordings found in the text]}}."""
+        if self.unspaced:
+            text = _HAN_GAP.sub("", text)
         plain = text.replace("-", " ")
         if not any(rx.search(plain) for rx in self._any):
             return {}
@@ -140,4 +157,4 @@ def load(isic_class: str | None = None, root: Path = GLOSSARY_DIR, language: str
             glossaries.append((f"isic:{g['id']}", g["terms"]))
             if isic_class in g.get("class_terms", {}):
                 glossaries.append((f"isic:{isic_class}", g["class_terms"][isic_class]))
-    return Matcher(glossaries)
+    return Matcher(glossaries, unspaced=language in UNSPACED)
