@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import re
+import unicodedata
 from collections import Counter
 from itertools import combinations
 
@@ -285,8 +286,10 @@ def _locate(quote: str, text: str) -> str | None:
     `text` is a squashed passage. A quote is found if it is in the passage as it
     stands, or if it differs from a stretch of the passage only in which
     quotation marks, apostrophes or dashes stand where the passage has some
-    (`("AI")` for the passage's curly-quoted one). The stretch is returned in the
-    passage's own characters; any other difference is not a quote.
+    (`("AI")` for the passage's curly-quoted one), or only in layout, character
+    width and punctuation appended at its end (see `_locate_across_layout`). The
+    stretch is returned in the passage's own characters; any other difference is
+    not a quote.
     """
     quote = _squash(quote)
     if not quote or quote in text:
@@ -302,7 +305,51 @@ def _locate(quote: str, text: str) -> str | None:
         plain.append(text[i]); starts.append(i); ends.append(i + 1)
     wanted = _MARKS.sub('"', quote)
     at = "".join(plain).find(wanted)
-    return text[starts[at] : ends[at + len(wanted) - 1]] if at >= 0 else None
+    if at >= 0:
+        return text[starts[at] : ends[at + len(wanted) - 1]]
+    return _locate_across_layout(quote, text)
+
+
+# What a passage carries between the words of one sentence without it being wording: spaces
+# (Chinese has none between words, a model adds or drops them next to Latin letters), line
+# breaks inside a table cell and the bars between table cells.
+_LAYOUT = re.compile(r"<br\s*/?>|[\s|]+")
+# Sentence-end punctuation a model appends to a quote that the passage does not end with.
+_END = ".。;；,，、:："
+
+
+def _folded(text: str) -> tuple[str, list[int], list[int]]:
+    """`text` without layout, in compatibility form (full-width and half-width forms alike),
+    every run of marks as one mark; and for each character where it came from in `text`."""
+    plain, starts, ends = [], [], []
+    pos = 0
+    for m in re.finditer(f"{_LAYOUT.pattern}|{_MARKS.pattern}", text):
+        for i in range(pos, m.start()):
+            for ch in unicodedata.normalize("NFKC", text[i]):
+                plain.append(ch); starts.append(i); ends.append(i + 1)
+        if not _LAYOUT.fullmatch(m.group()):
+            plain.append('"'); starts.append(m.start()); ends.append(m.end())
+        pos = m.end()
+    for i in range(pos, len(text)):
+        for ch in unicodedata.normalize("NFKC", text[i]):
+            plain.append(ch); starts.append(i); ends.append(i + 1)
+    return "".join(plain), starts, ends
+
+
+def _locate_across_layout(quote: str, text: str) -> str | None:
+    """The stretch of `text` that has the characters of `quote` in the same order, apart from
+    layout (spaces, `<br>`, table bars), character width and punctuation appended at the
+    quote's end. Every letter, digit and inner punctuation mark must agree. Returned in the
+    passage's own characters, layout included."""
+    plain, starts, ends = _folded(text)
+    for candidate in (quote, quote.rstrip(_END + " ")):
+        wanted = _folded(candidate)[0]
+        if not wanted:
+            return None
+        at = plain.find(wanted)
+        if at >= 0:
+            return text[starts[at] : ends[at + len(wanted) - 1]]
+    return None
 
 
 def _reason(e: Exception) -> str:

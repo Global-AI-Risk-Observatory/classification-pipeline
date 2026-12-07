@@ -1575,6 +1575,31 @@ def test_a_quote_that_differs_only_in_quotation_marks_or_dashes_is_stored_as_the
     assert classify._locate("  ", text) is None
 
 
+def test_a_quote_that_differs_only_in_layout_or_appended_end_punctuation_is_stored_as_the_passage_has_it():
+    # Chinese: the model drops the space next to Latin letters and ends the quote with a full stop.
+    zh = classify._squash("\u516c\u53f8\u6301\u7eed\u63a8\u8fdb AI \u5927\u6a21\u578b\u5e94\u7528\uff0c\u63d0\u5347\u6548\u7387\uff1b\u540c\u65f6\u52a0\u5f3a\u98ce\u9669\u7ba1\u7406")
+    assert classify._locate("\u516c\u53f8\u6301\u7eed\u63a8\u8fdbAI\u5927\u6a21\u578b\u5e94\u7528\uff0c\u63d0\u5347\u6548\u7387.", zh) == "\u516c\u53f8\u6301\u7eed\u63a8\u8fdb AI \u5927\u6a21\u578b\u5e94\u7528\uff0c\u63d0\u5347\u6548\u7387"
+    # half-width comma for the passage's full-width one
+    assert classify._locate("\u5e94\u7528,\u63d0\u5347\u6548\u7387", zh) == "\u5e94\u7528\uff0c\u63d0\u5347\u6548\u7387"
+    # a table cell: line breaks inside the cell and bars between cells
+    cell = classify._squash("built-in fault diagnosis module,<br>using LSTM algorithm to predict<br>equipment abnormalities | in real time")
+    found = classify._locate("built-in fault diagnosis module, using LSTM algorithm to predict equipment abnormalities in real time.", cell)
+    assert found == cell
+    # wording must agree: another word, a dropped word, a dropped inner mark or another script is not a quote
+    assert classify._locate("\u516c\u53f8\u6301\u7eed\u63a8\u8fdbAI\u6a21\u578b\u5e94\u7528", zh) is None
+    assert classify._locate("\u5e94\u7528\u63d0\u5347\u6548\u7387", zh) is None
+    assert classify._locate("built-in fault diagnosis module using LSTM", cell) is None
+    assert classify._locate("\u7522\u54c1", classify._squash("\u4ea7\u54c1")) is None
+    assert classify._locate(".", zh) is None
+
+
+def test_validate_accepts_a_quote_with_appended_end_punctuation_and_stores_the_passage_wording():
+    passage = {"passage_id": "d1:0-2", "text": "\u516c\u53f8\u5e94\u7528 AI \u5927\u6a21\u578b\uff0c\u5f3a\u5316\u98ce\u9669\u8bc6\u522b"}
+    line = json.dumps(label_fields(evidence=["\u516c\u53f8\u5e94\u7528AI\u5927\u6a21\u578b."]))
+    accepted, problems = classify.validate([line], [passage], "a")
+    assert problems == [] and accepted[0]["evidence"] == ["\u516c\u53f8\u5e94\u7528 AI \u5927\u6a21\u578b"]
+
+
 def test_validate_stores_the_passage_wording_for_a_quote_with_other_quotation_marks():
     passage = {"passage_id": "d1:0-2", "text": "Demand for \u201cAI\u201d data centers is growing."}
     line = json.dumps(label_fields(evidence=["Demand for \u2018\u2019AI\u2019\u2019 data centers is growing."]))
